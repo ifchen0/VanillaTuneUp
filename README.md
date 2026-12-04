@@ -325,6 +325,12 @@ The colonist list a biosculpter pod cycle button opens leaves out colonists the 
 
 ![Biosculpter pod lists only colonists who need the cycle](Media/BiosculpterPawnMenu.png)
 
+### Mark the open tab on the bottom bar
+
+*on by default*
+
+The bottom bar button whose tab is open (work, schedule, research and so on) gets a colored strip along its bottom edge, so you can tell which button the open window belongs to. The world button gets it while the world view is shown. Only the look changes.
+
 ### Camera jumps avoid the open inspect tab
 
 *on by default*

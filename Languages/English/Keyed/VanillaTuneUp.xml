@@ -110,6 +110,8 @@
   <VTU_BiosculpterPawnMenu_Age>Biological age: {0} → {1}</VTU_BiosculpterPawnMenu_Age>
   <VTU_BiosculpterPawnMenu_Mood>Mood: {0}</VTU_BiosculpterPawnMenu_Mood>
   <VTU_BiosculpterPawnMenu_NoneNeed>No colonist needs this cycle</VTU_BiosculpterPawnMenu_NoneNeed>
+  <VTU_OpenTabMarker>Mark the open tab on the bottom bar</VTU_OpenTabMarker>
+  <VTU_OpenTabMarker_Desc>The bottom bar button whose tab is open (work, schedule, research and so on) gets a colored strip along its bottom edge, so you can tell which button the open window belongs to. The world button gets it while the world view is shown. Only the look changes.</VTU_OpenTabMarker_Desc>
   <VTU_RefugeeApparel>Refugees change their clothes</VTU_RefugeeApparel>
   <VTU_RefugeeApparel_Desc>Refugees from the hospitality quest get an apparel policy in the Assign tab and replace worn-out clothes on their own, like colonists; arriving refugees can be given a policy of your choice. The clothes they arrived in stay on until they are tattered, and anything they put on leaves with them when the quest ends. Other quest lodgers, such as guards and royal guests, still keep their own outfit.</VTU_RefugeeApparel_Desc>
   <VTU_RefugeeApparelLabel>Apparel policy for arriving refugees</VTU_RefugeeApparelLabel>

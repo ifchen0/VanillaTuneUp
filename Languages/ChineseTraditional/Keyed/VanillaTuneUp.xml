@@ -110,6 +110,8 @@
   <VTU_BiosculpterPawnMenu_Age>生理年齡：{0} → {1}</VTU_BiosculpterPawnMenu_Age>
   <VTU_BiosculpterPawnMenu_Mood>心情：{0}</VTU_BiosculpterPawnMenu_Mood>
   <VTU_BiosculpterPawnMenu_NoneNeed>沒有需要此療程的殖民者</VTU_BiosculpterPawnMenu_NoneNeed>
+  <VTU_OpenTabMarker>主工作列標示目前開啟的分頁</VTU_OpenTabMarker>
+  <VTU_OpenTabMarker_Desc>主工作列上目前開啟分頁（工作、排程、研究等）的按鈕，底部會出現一條色條，一眼看出開著的視窗是哪個按鈕。切到世界視角時，「世界」按鈕也會有色條。只改外觀。</VTU_OpenTabMarker_Desc>
   <VTU_RefugeeApparel>難民會自己換衣服</VTU_RefugeeApparel>
   <VTU_RefugeeApparel_Desc>收容難民任務的難民可以在指派分頁設定穿著計畫，並像殖民者一樣自己換掉破舊的衣服；也可以指定新到難民套用的穿著計畫。他們來時穿的衣服要等破損後才會換下，任務結束時身上穿的衣服會跟著離開。衛兵、皇室客人等其他任務寄宿者仍維持原本的穿著。</VTU_RefugeeApparel_Desc>
   <VTU_RefugeeApparelLabel>新到難民套用的穿著計畫</VTU_RefugeeApparelLabel>
