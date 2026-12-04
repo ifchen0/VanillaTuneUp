@@ -8,10 +8,11 @@ using Verse.Sound;
 namespace VanillaTuneUp
 {
     /// <summary>
-    /// Left-clicking a letter in the stack jumps to what it points at and dismisses it, instead of opening it, when the
-    /// letter's dialog would offer nothing but "Close" and "Jump to location". Such letters carry a small jump badge so
-    /// the outcome of a click is visible beforehand, and their tooltip (which already holds the full text) ends with a
-    /// hint line. Letters with a choice, a link to a running quest or info-card links open as usual.
+    /// Left-clicking a letter in the stack jumps to what it points at and dismisses it, instead of opening it, whenever
+    /// the letter has a location and no real choice. Such letters carry a small jump badge so the outcome of a click is
+    /// visible beforehand, and their tooltip (which already holds the full text) ends with a hint line. Letters with a
+    /// choice (joiners, visitors, growth moments, quest offers, ...) open as usual; a related quest or info-card link
+    /// does not count as a choice, since both stay reachable from the History tab.
     /// Opening from the History tab is untouched: only clicks on the letter stack are redirected.
     /// </summary>
     public static class LetterJumpClick
@@ -39,23 +40,17 @@ namespace VanillaTuneUp
         }
 
         /// <summary>
-        /// Exactly a vanilla StandardLetter (subclasses may change their dialog) whose dialog holds only Close and
-        /// Jump to location, with a target the camera can reach.
+        /// Exactly a vanilla StandardLetter or DeathLetter (the two letter types without a real choice; subclasses and
+        /// the ChoiceLetter_* types may add one), with a target the camera can reach.
         /// </summary>
         public static bool Eligible(Letter letter)
         {
-            if (letter == null || letter.GetType() != typeof(StandardLetter))
+            if (letter == null)
                 return false;
-            StandardLetter standard = (StandardLetter)letter;
-            if (!standard.CanDismissWithRightClick || !standard.lookTargets.IsValid())
+            System.Type type = letter.GetType();
+            if (type != typeof(StandardLetter) && type != typeof(DeathLetter))
                 return false;
-            // The dialog's "View quest" option only matters while the quest is still running; letters of an ended
-            // quest (e.g. "Colonists returned") are treated like plain ones.
-            if (standard.quest != null && !standard.quest.hidden && standard.quest.State == QuestState.Ongoing)
-                return false;
-            if (!standard.hyperlinkThingDefs.NullOrEmpty() || !standard.hyperlinkHediffDefs.NullOrEmpty())
-                return false;
-            return CameraJumper.CanJump(standard.lookTargets.TryGetPrimaryTarget());
+            return letter.lookTargets.IsValid() && CameraJumper.CanJump(letter.lookTargets.TryGetPrimaryTarget());
         }
 
         /// <summary>Same as the dialog's "Jump to location" option.</summary>
@@ -124,6 +119,14 @@ namespace VanillaTuneUp
             LetterJumpClick.JumpAndDismiss(__instance);
             return false;
         }
+    }
+
+    /// <summary>DeathLetter overrides OpenLetter (it appends the pawn's last log entries), so it needs its own hook.</summary>
+    [HarmonyPatchCategory("LetterJumpClick")]
+    [HarmonyPatch(typeof(DeathLetter), nameof(DeathLetter.OpenLetter))]
+    public static class Patch_DeathLetter_OpenLetter_LetterJumpClick
+    {
+        public static bool Prefix(DeathLetter __instance) => Patch_ChoiceLetter_OpenLetter_LetterJumpClick.Prefix(__instance);
     }
 
     [HarmonyPatchCategory("LetterJumpClick")]
