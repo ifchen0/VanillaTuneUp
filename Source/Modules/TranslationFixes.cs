@@ -25,6 +25,7 @@ namespace VanillaTuneUp
             QuestFactionRules.Apply();
             UntranslatedRules.Apply();
             StrayRecoveryMessages.Apply();
+            MistranslatedThoughts.Apply();
         }
 
         /// <summary>Rewrites every rule in the pack with <paramref name="rewrite"/>; returns how many changed.</summary>
@@ -240,6 +241,50 @@ namespace VanillaTuneUp
             }
             if (fixedCount > 0)
                 Log.Message($"[Vanilla Tune-Up] Removed {fixedCount} stray recovery message(s) from the official translation.");
+        }
+    }
+
+    /// <summary>
+    /// Thought labels an official translation got wrong. A DefInjected file would replace them but log a duplicate
+    /// key error, so the label is swapped here. Traditional Chinese reads "will diminished" (a prisoner's will was
+    /// reduced) as "will ... fade" and shows "將會消散". Replaced only while the shipped text is unchanged.
+    /// </summary>
+    public static class MistranslatedThoughts
+    {
+        private class Fix
+        {
+            public string Def;
+            public int Stage;
+            public string Old;
+            public string New;
+        }
+
+        private static readonly AccessTools.FieldRef<ThoughtStage, string> CachedLabelCap =
+            AccessTools.FieldRefAccess<ThoughtStage, string>("cachedLabelCap");
+
+        private static readonly List<Fix> Fixes = new List<Fix>
+        {
+            new Fix { Def = "WillDiminished", Stage = 0, Old = "將會消散", New = "意志被削弱" },
+        };
+
+        public static void Apply()
+        {
+            string language = LanguageDatabase.activeLanguage?.folderName;
+            if (language == null || !language.StartsWith("ChineseTraditional"))
+                return;
+            int fixedCount = 0;
+            foreach (Fix fix in Fixes)
+            {
+                List<ThoughtStage> stages = DefDatabase<ThoughtDef>.GetNamedSilentFail(fix.Def)?.stages;
+                ThoughtStage stage = stages != null && fix.Stage < stages.Count ? stages[fix.Stage] : null;
+                if (stage == null || stage.label != fix.Old)
+                    continue;
+                stage.label = fix.New;
+                CachedLabelCap(stage) = null;
+                fixedCount++;
+            }
+            if (fixedCount > 0)
+                Log.Message($"[Vanilla Tune-Up] Fixed {fixedCount} mistranslated thought label(s) in the official translation.");
         }
     }
 
