@@ -12,7 +12,7 @@ Full description of every part is shown in the mod settings.
 [*][b]Errors:[/b] [i]Faction leader for X is null[/i]; [i]Exception while ticking lord with job RimWorld.LordJob_Siege[/i] (modded mechs in sieges); quest text shown as [i]ERR:[/i] and untranslatable text in the official translation (currently Traditional Chinese).
 [*][b]Prisoners and slaves:[/b] wardens respect food policy during mental breaks, tend bleeders before feeding and feed a whole cell in one trip; wounded prisoners get up for a deadly drug need; banished slaves free their bed (Ideology); farskip home unloads prisoners (Royalty).
 [*][b]Animals:[/b] hungry pets find food across the map; cold animals head indoors before frostbite kills babies.
-[*][b]Other:[/b] ejected genepacks stay out of the gene bank (Biotech); a vomiting psychic ritual invoker keeps the offering (Anomaly); the "prisoner willing to join" quest can bring back former colonists of any race or xenotype; combat logs keep fights with animals and mechs; the bottom-right search and codex buttons stay aligned.
+[*][b]Other:[/b] ejected genepacks stay out of the gene bank (Biotech); a vomiting psychic ritual invoker keeps the offering (Anomaly); NPCs put out burning friends; the "prisoner willing to join" quest can bring back former colonists of any race or xenotype; combat logs keep fights with animals and mechs; the bottom-right search and codex buttons stay aligned.
 [/list]
 
 [h2]Tweaks[/h2][list]

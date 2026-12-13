@@ -87,6 +87,10 @@ A caravan walking into your colony has everyone's cargo unloaded, prisoners incl
 
 An invoker who vomited during a psychic ritual (gut worms, food poisoning, ...) dropped the offering, so the ritual failed for a missing offering. Vomiting no longer makes ritual participants drop what they carry. Also, when a psychic ritual is canceled, its participants stop standing at the ritual spot instead of staring there until drafted.
 
+### NPCs put out burning friends
+
+Only colonists ever put out a fire on another pawn. Raiders, visitors and other factions' pawns leave a burning friend to pat themselves out by chance, and a downed one burns while everyone around it wanders. A non-colonist that has nothing else to do (no enemy to fight, about to wander) now goes to beat out the fire on a burning pawn of its own or a non-hostile faction within 15 cells, the same range colonists use. Fighting and other duties still come first.
+
 ### Lost colonists can be rescued
 
 The "prisoner willing to join" rescue quest picks a former colonist first when one is out in the world, such as a kidnapped colonist who later joined the kidnappers, so you get the chance to bring them home. Vanilla only picks a former colonist who is human and of a xenotype the holding faction normally has, so a sanguophage or highmate held by pirates, or a colonist of a modded humanlike race, never showed up. Any humanlike former colonist can now be the prisoner. Vanilla also picks among former colonists evenly, so a refugee who stayed a few hours was as likely as someone who lived in your colony for years; the pick is now weighted by the days each one spent as a colonist, up to 60 days, so anyone who stayed that long is equally likely. The prisoner is taken from their current faction into the hostile one holding them, so former colonists now living with a friendly or neutral faction (or your own) are left alone; only factionless ones and members of hostile factions are picked. Creepjoiners are still left out, as in vanilla.
