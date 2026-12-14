@@ -17,6 +17,7 @@ namespace VanillaTuneUp
     /// walk out (vanilla guest think tree), which is when their faction's goodwill reward is given.
     ///
     /// Only maps that are not a player home list them: at home they recover in bed and leave, as in vanilla.
+    /// A royal permit shuttle takes them too (player-built shuttles already do).
     ///
     /// Vanilla side effects that are suppressed while they travel:
     /// - Pawn.ExitMap calls Faction.Notify_MemberExitedMap even for caravan members, which would pay the exit
@@ -41,16 +42,22 @@ namespace VanillaTuneUp
         /// </summary>
         public static bool CanJoinCaravan(Pawn p)
         {
-            if (!IsPlayerGuest(p) || !p.Spawned || p.Dead)
+            if (!p.Spawned || !CanTravel(p))
+                return false;
+            Lord lord = p.GetLord();
+            return lord == null || lord.LordJob is LordJob_VoluntarilyJoinable || lord.LordJob.IsCaravanSendable;
+        }
+
+        /// <summary>The map-independent part of <see cref="CanJoinCaravan"/>, also used for a pawn being carried.</summary>
+        public static bool CanTravel(Pawn p)
+        {
+            if (!IsPlayerGuest(p) || p.Dead)
                 return false;
             if (p.Faction != null && p.Faction.HostileTo(Faction.OfPlayer))
                 return false;
             if (p.guest.leftAfterRescue || !p.RaceProps.allowedOnCaravan)
                 return false;
-            if (p.IsQuestHelper() || p.IsQuestLodger() || QuestUtility.IsReservedByQuestOrQuestBeingGenerated(p))
-                return false;
-            Lord lord = p.GetLord();
-            return lord == null || lord.LordJob is LordJob_VoluntarilyJoinable || lord.LordJob.IsCaravanSendable;
+            return !p.IsQuestHelper() && !p.IsQuestLodger() && !QuestUtility.IsReservedByQuestOrQuestBeingGenerated(p);
         }
 
         /// <summary>Guests in the caravan whose rescuee join roll is still pending (recovered while travelling).</summary>
@@ -85,6 +92,22 @@ namespace VanillaTuneUp
                 if (RescuedGuestsCaravan.CanJoinCaravan(p) && !__result.Contains(p))
                     __result.Add(p);
             }
+        }
+    }
+
+    // A royal permit shuttle only takes the player's own pawns and prisoners; let it take rescued guests away from home
+    // too (the load dialog lists them through AllSendablePawns above).
+    [HarmonyPatchCategory("RescuedGuestsCaravan")]
+    [HarmonyPatch(typeof(CompShuttle), nameof(CompShuttle.IsAllowed))]
+    public static class RescuedGuestsCaravan_ShuttleIsAllowed
+    {
+        public static void Postfix(CompShuttle __instance, Thing t, ref bool __result)
+        {
+            if (__result || !__instance.permitShuttle || !(t is Pawn p))
+                return;
+            Map map = __instance.parent.MapHeld;
+            if (map != null && !map.IsPlayerHome && RescuedGuestsCaravan.CanTravel(p))
+                __result = true;
         }
     }
 
