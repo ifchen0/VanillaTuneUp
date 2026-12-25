@@ -1,5 +1,5 @@
 Small fixes and optional tweaks for vanilla RimWorld, collected in one mod.
-Full description of every part is shown in the mod settings.
+Full description of every part: [url=https://github.com/ifchen0/VanillaTuneUp#readme]README on GitHub[/url] (also shown in the mod settings).
 
 [h2]How it works[/h2][list]
 [*]Turn each part on or off in [i]Options > Mod settings > Vanilla Tune-Up[/i] (restart to apply).
