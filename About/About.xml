@@ -3,6 +3,7 @@
   <name>Vanilla Tune-Up: Fixes &amp; Tweaks</name>
   <author>ifchen0</author>
   <packageId>ifchen0.vanillatuneup</packageId>
+  <url>https://github.com/ifchen0/VanillaTuneUp</url>
   <supportedVersions><li>1.6</li><li>1.7</li></supportedVersions>
   <description>A collection of small fixes and optional tweaks for vanilla RimWorld. Every part can be turned on or off in the mod settings (restart required). Fixes and the tweaks marked (on by default) start enabled; the other tweaks are off.
 
