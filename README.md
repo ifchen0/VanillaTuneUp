@@ -347,6 +347,8 @@ Jumping the camera to a colonist (the next/previous colonist keys, double-clicki
 
 A bleeding colonist or prisoner outside a bed is tended where they are until the bleeding stops, then carried to a free bed for the rest. With no bed free, a downed one is tended where they lie for everything, and one on their feet or asleep on the ground for bleeding or a deadly disease. A downed patient who would bleed to death within 6 hours gets only medicine the doctor carries, or none, so nobody walks to a stockpile first. Better medicine only lowers a wound's infection chance and speeds its healing; it does not stop bleeding any better. So patients with no untended wound that can get infected and no disease that can kill get the cheapest medicine their medical care setting allows. Wounds that can get infected (cuts, bites, gunshots, burns, frostbite) and deadly diseases (infection, flu, plague, carcinoma and the like) still get the best, even between that disease's own tends.
 
+Optionally (on by default), a surgery is not blocked by the patient's medical care setting: it still uses the medicine the setting allows when that covers it, and otherwise the cheapest medicine the surgery accepts.
+
 ![Field tending and cheaper medicine](Media/FieldTending.png)
 
 ![Field tending and cheaper medicine](Media/MedicineChoice.png)

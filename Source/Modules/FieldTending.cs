@@ -150,7 +150,17 @@ namespace VanillaTuneUp
             TuneUpSettings settings = VanillaTuneUpMod.Settings;
             listing.CheckboxLabeled("VTU_FieldTendBeforeCapture".Translate(), ref settings.fieldTendBeforeCapture,
                 "VTU_FieldTendBeforeCapture_Desc".Translate());
+            listing.CheckboxLabeled("VTU_SurgeryIgnoresMedCare".Translate(), ref settings.surgeryIgnoresMedCare,
+                "VTU_SurgeryIgnoresMedCare_Desc".Translate());
         }
+
+        /// <summary>
+        /// Whether a surgery on this bill giver may fall back to medicine above the patient's medical care setting.
+        /// </summary>
+        public static bool SurgeryFallback(object billGiver) =>
+            VanillaTuneUpMod.Settings.surgeryIgnoresMedCare
+            && billGiver is Pawn { playerSettings: not null } patient
+            && patient.playerSettings.medCare != MedicalCareCategory.Best;
 
         /// <summary>Set while FindBestMedicine runs for a patient with only minor wounds.</summary>
         public static bool PreferCheapest;
@@ -239,6 +249,72 @@ namespace VanillaTuneUp
         }
 
         public static void Finalizer() => FieldTending.PreferCheapest = false;
+    }
+
+    /// <summary>
+    /// Optional: a surgery is not blocked by the patient's medical care setting. Vanilla only offers the surgery
+    /// medicine that setting allows; the medicine above it is appended after those, cheapest first, so it is used
+    /// only when the allowed medicine cannot cover the recipe, and then the lowest grade the recipe accepts.
+    /// Medicine reaches a surgery bill only through this method (the region scan skips medicine for pawn givers).
+    /// </summary>
+    [HarmonyPatchCategory("FieldTending")]
+    [HarmonyPatch(typeof(WorkGiver_DoBill), "AddEveryMedicineToRelevantThings")]
+    public static class Patch_WorkGiver_DoBill_AddEveryMedicineToRelevantThings
+    {
+        private static readonly List<Thing> extra = new List<Thing>();
+
+        public static void Postfix(Pawn pawn, Thing billGiver, List<Thing> relevantThings, System.Predicate<Thing> baseValidator, Map map)
+        {
+            if (!FieldTending.SurgeryFallback(billGiver))
+                return;
+            MedicalCareCategory care = WorkGiver_DoBill.GetMedicalCareCategory(billGiver);
+            List<Thing> medicine = map.listerThings.ThingsInGroup(ThingRequestGroup.Medicine);
+            extra.Clear();
+            for (int i = 0; i < medicine.Count; i++)
+            {
+                Thing t = medicine[i];
+                if (!care.AllowsMedicine(t.def) && baseValidator(t) && pawn.CanReach(t, PathEndMode.OnCell, Danger.Deadly))
+                    extra.Add(t);
+            }
+            extra.SortBy(t => t.GetStatValue(StatDefOf.MedicalPotency), t => t.Position.DistanceToSquared(billGiver.Position));
+            relevantThings.AddRange(extra);
+            extra.Clear();
+        }
+    }
+
+    /// <summary>The "no medicine for this restriction" warning when adding a surgery, matched to the fallback.</summary>
+    [HarmonyPatchCategory("FieldTending")]
+    [HarmonyPatch(typeof(HealthCardUtility), "CanDoRecipeWithMedicineRestriction")]
+    public static class Patch_HealthCardUtility_CanDoRecipeWithMedicineRestriction
+    {
+        public static void Postfix(IBillGiver giver, RecipeDef recipe, ref bool __result)
+        {
+            if (__result || !FieldTending.SurgeryFallback(giver))
+                return;
+            Map map = ((Pawn)giver).MapHeld;
+            if (map == null)
+                return;
+            foreach (Thing t in map.listerThings.ThingsInGroup(ThingRequestGroup.Medicine))
+            {
+                if (recipe.ingredients.Any(ing => ing.filter.Allows(t)))
+                {
+                    __result = true;
+                    return;
+                }
+            }
+        }
+    }
+
+    /// <summary>A surgery that still cannot start reports missing medicine, not the medical care restriction.</summary>
+    [HarmonyPatchCategory("FieldTending")]
+    [HarmonyPatch(typeof(WorkGiver_DoBill), "CannotDoBillDueToMedicineRestriction")]
+    public static class Patch_WorkGiver_DoBill_CannotDoBillDueToMedicineRestriction
+    {
+        public static void Postfix(IBillGiver giver, ref bool __result)
+        {
+            if (__result && FieldTending.SurgeryFallback(giver))
+                __result = false;
+        }
     }
 
     /// <summary>

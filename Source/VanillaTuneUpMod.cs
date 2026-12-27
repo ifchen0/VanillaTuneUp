@@ -293,6 +293,7 @@ namespace VanillaTuneUp
         public bool idleScreensaverShotEvents = true;
         public bool inspectTabCameraOnOpen = true;
         public bool fieldTendBeforeCapture = true;
+        public bool surgeryIgnoresMedCare = true;
         public List<string> pinnedResources = new List<string>();
         // Bottom-right play settings buttons: player order and hidden ones, keyed "map/<assembly>:<icon>" or "world/...".
         public List<string> playSettingsOrder = new List<string>();
@@ -397,6 +398,7 @@ namespace VanillaTuneUp
             Scribe_Values.Look(ref idleScreensaverShotEvents, "idleScreensaverShotEvents", true);
             Scribe_Values.Look(ref inspectTabCameraOnOpen, "inspectTabCameraOnOpen", true);
             Scribe_Values.Look(ref fieldTendBeforeCapture, "fieldTendBeforeCapture", true);
+            Scribe_Values.Look(ref surgeryIgnoresMedCare, "surgeryIgnoresMedCare", true);
             Scribe_Values.Look(ref compactBarShowLabels, "compactBarShowLabels", true);
             Scribe_Values.Look(ref compactBarShowIcons, "compactBarShowIcons", true);
             Scribe_Values.Look(ref compactBarShowWeapons, "compactBarShowWeapons", false);
