@@ -31,6 +31,7 @@ namespace VanillaTuneUp
     ///   can be ordered to arrest a prisoner that got out of its cell (vanilla needs a drafted colonist for both).
     ///   Wardens also imprison a slave set to "Imprison" during a non-aggressive mental break (vanilla waits it out).
     /// - Player turrets shoot prisoners in a prison break, inside the cell too (vanilla turrets skip all prisoners).
+    /// - An escaping prisoner who sees a prisoner die may give up: it drops its weapon and waits to be led back.
     /// </summary>
     public static class PrisonBreak
     {
@@ -455,6 +456,62 @@ namespace VanillaTuneUp
             float traits = TraitFactor(pawn, labels);
             if (labels.Count > 0)
                 Line("VTU_PrisonTraits".Translate() + " (" + string.Join(", ", labels) + ")", traits);
+        }
+    }
+
+    // ---------- Giving up ----------
+
+    /// <summary>
+    /// Each escaping prisoner who sees a prisoner die rolls once to give up, more likely the less inclined it is to
+    /// break out. One that gives up leaves the break, so it is no longer hostile and colonists and turrets stop
+    /// shooting it; it drops its weapon and waits on the spot for vanilla's 10 hours (vanilla's own "wait instead of
+    /// escaping" state, saved with the game), during which wardens lead it back to a bed as vanilla work.
+    /// </summary>
+    [HarmonyPatchCategory("PrisonBreak")]
+    [HarmonyPatch(typeof(Pawn), nameof(Pawn.Kill))]
+    public static class PrisonBreak_GiveUp
+    {
+        // Chance for a pawn with inclination 1 (miserable, unhurt, no matching trait). At the usual 25-40% mood it
+        // comes to about 40-55% per death seen, and pain raises it further.
+        public const float BaseChance = 0.25f;
+
+        public static float Chance(Pawn pawn) => Mathf.Clamp01(BaseChance / PrisonBreak.Inclination(pawn));
+
+        // The witness check needs the victim still on the map, so it runs before the kill and the rolls after it.
+        public static void Prefix(Pawn __instance, out List<Pawn> __state)
+        {
+            __state = null;
+            if (!__instance.Spawned || !__instance.IsPrisonerOfColony)
+                return;
+            foreach (Pawn pawn in __instance.Map.mapPawns.PrisonersOfColonySpawned)
+            {
+                if (pawn != __instance && PrisonBreakUtility.IsPrisonBreaking(pawn) && !pawn.Downed && !pawn.InMentalState
+                    && ThoughtUtility.Witnessed(pawn, __instance))
+                    (__state ??= new List<Pawn>()).Add(pawn);
+            }
+        }
+
+        public static void Postfix(Pawn __instance, List<Pawn> __state)
+        {
+            if (__state == null || !__instance.Dead)
+                return;
+            __state.RemoveAll(p => !p.Spawned || p.Downed || !PrisonBreakUtility.IsPrisonBreaking(p) || !Rand.Chance(Chance(p)));
+            if (__state.Count == 0)
+                return;
+            foreach (Pawn pawn in __state)
+                GiveUp(pawn);
+            Messages.Message("VTU_PrisonBreakGiveUp".Translate(__state.ConvertAll(p => p.LabelShort).ToCommaList(useAnd: true), __instance.LabelShort),
+                new LookTargets(__state), MessageTypeDefOf.NeutralEvent);
+        }
+
+        public static void GiveUp(Pawn pawn)
+        {
+            pawn.GetLord()?.Notify_PawnLost(pawn, PawnLostCondition.LeftVoluntarily);
+            pawn.guest.WaitInsteadOfEscapingForDefaultTicks();
+            // Vanilla would pick a spot outside the colony; stay here instead, away from the way out.
+            pawn.guest.spotToWaitInsteadOfEscaping = pawn.Position;
+            pawn.equipment?.DropAllEquipment(pawn.Position, forbid: false);
+            pawn.jobs.EndCurrentJob(JobCondition.InterruptForced);
         }
     }
 
