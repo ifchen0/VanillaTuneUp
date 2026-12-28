@@ -80,6 +80,11 @@ namespace VanillaTuneUp
                 IsAvailable = () => ModsConfig.IdeologyActive,
                 UnavailableKey = "VTU_RequiresIdeology"
             },
+            new TuneUpModule("SlaveSuppressInBed", false, null)
+            {
+                IsAvailable = () => ModsConfig.IdeologyActive,
+                UnavailableKey = "VTU_RequiresIdeology"
+            },
             new TuneUpModule("GenepackEject", false, null)
             {
                 IsAvailable = () => ModsConfig.BiotechActive,

@@ -61,6 +61,12 @@ A wounded prisoner who can still walk stays in bed to recover and never gets up 
 
 A banished slave kept their slave bed after leaving, so other slaves skipped it as taken until you reassigned it by hand. The bed is now freed when a pawn stops being a slave, and beds left assigned this way in older saves are freed on load.
 
+### Wardens suppress slaves in bed
+
+*Ideology*
+
+Wardens skipped slaves who are downed, even awake in bed, while prisoners in the same state are still talked to. Suppression kept falling, so a slave could get up from a long recovery ready to rebel. Wardens now also suppress downed slaves who are awake in bed. Suppression still falls while a slave is unconscious.
+
 ### Ejected genepacks stay out
 
 *Biotech*

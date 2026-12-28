@@ -18,6 +18,7 @@ Fixes:
 - Prisoner food delivery keeps up: when prisoners get hungry, one trip brings food for everyone in the cell who needs it.
 - Wounded prisoners take their addiction drug: a wounded prisoner who can still walk gets up to take a drug they can reach when a deadly addiction (luciferium or modded) or a genetic chemical dependency needs a dose, instead of dying without it in bed.
 - Banished slaves free their bed (Ideology): a banished slave no longer keeps their slave bed after leaving.
+- Wardens suppress slaves in bed (Ideology): wardens also suppress downed slaves who are awake in bed, instead of leaving their suppression to fall until they get up.
 - Ejected genepacks stay out: genepacks you eject from a gene bank get auto-load turned off, so haulers do not put them back (Biotech).
 - Hungry pets find food across the map: an urgently hungry colony animal that finds no food within its short search range searches the whole map, instead of starving far from the food stock in a large base.
 - Cold animals head indoors sooner: colony animals look for a warm (or cool) room from minor hypothermia or heatstroke instead of waiting until it is serious, and wake up for it if they fell asleep in the cold, so ducklings and other baby animals stop dying to their first frostbite on the way home.
