@@ -10,6 +10,7 @@
   <VTU_RequiresBiotech>(requires Biotech)</VTU_RequiresBiotech>
   <VTU_RequiresSteam>(requires the Steam version)</VTU_RequiresSteam>
   <VTU_RequiresAnomaly>(requires Anomaly)</VTU_RequiresAnomaly>
+  <VTU_RequiresAnomalyBiotech>(requires Anomaly and Biotech)</VTU_RequiresAnomalyBiotech>
   <VTU_RequiresWindows>(Windows only)</VTU_RequiresWindows>
   <VTU_RequiresIdeology>(requires Ideology)</VTU_RequiresIdeology>
   <VTU_RequiresRoyalty>(requires Royalty)</VTU_RequiresRoyalty>
@@ -192,6 +193,8 @@ Saved {1}</VTU_MM_ContinueTip>
   <VTU_ShortMapNames_Desc>Names under pawns on the map are cut short when another pawn stands close beside them in the same row, so long names do not cover their neighbours. Pawns with nobody beside them keep their full names. The full name shows while the mouse is over the pawn or its name, or while the pawn is selected.</VTU_ShortMapNames_Desc>
   <VTU_GhoulApparel>Ghouls can wear apparel</VTU_GhoulApparel>
   <VTU_GhoulApparel_Desc>Ghouls keep their clothes when turned and can be ordered to wear clothes and armor (right-click the apparel with the ghoul selected). They never change clothes on their own and still cannot use weapons.</VTU_GhoulApparel_Desc>
+  <VTU_GhoulGeneAbilities>Ghouls keep gene abilities</VTU_GhoulGeneAbilities>
+  <VTU_GhoulGeneAbilities_Desc>Turning into a ghoul blocks every ability that is not a ghoul ability, while the metabolism cost of the genes behind them still applies. Ghouls now keep the abilities from their genes, such as fire spew, acid spray and animal warcall. Hemogen abilities stay blocked because ghouls have no hemogen.</VTU_GhoulGeneAbilities_Desc>
   <VTU_FormerColonistVisits>Former colonists and outsiders come back into play</VTU_FormerColonistVisits>
   <VTU_FormerColonistVisits_Desc>Vanilla only brings a faction's existing members back by fitting them into one of its usual pawn types, so former colonists are rarely seen again, and members of another race or xenotype than the faction normally has (a Miho with a human tribe, a sanguophage among pirates) or creepjoiners never come back at all. Now they come as they are, with their own gear, relationships and memories: 25% of visitor groups, trader caravans and travelers from a friendly or neutral faction bring one along, and 25% of raids bring one able to fight. When you enter one of the faction's settlements, each of them has a 25% chance to be there, even when downed, so you can rescue or capture them. Only members in good health travel or fight. Former colonists are picked more often the longer they lived in your colony, and the arrival letter names any who come along (entering a settlement brings a letter of its own).</VTU_FormerColonistVisits_Desc>
   <VTU_FormerColonistVisits_Message>{PAWN_nameDef}, who lived in your colony for {DAYS} days, is with the group from {FACTION}.</VTU_FormerColonistVisits_Message>

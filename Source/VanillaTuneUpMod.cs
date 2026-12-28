@@ -141,6 +141,11 @@ namespace VanillaTuneUp
                 IsAvailable = () => ModsConfig.AnomalyActive,
                 UnavailableKey = "VTU_RequiresAnomaly"
             },
+            new TuneUpModule("GhoulGeneAbilities", true, null)
+            {
+                IsAvailable = () => ModsConfig.AnomalyActive && ModsConfig.BiotechActive,
+                UnavailableKey = "VTU_RequiresAnomalyBiotech"
+            },
             new TuneUpModule("FormerColonistVisits", true, null) { OnActivated = FormerColonistVisits.Activate },
             new TuneUpModule("ShortStayCleanup", true, null),
             new TuneUpModule("CaravanAbandonDead", true, null) { OnByDefault = true },

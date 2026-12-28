@@ -191,6 +191,12 @@ Ghouls keep their clothes when turned and can be ordered to wear clothes and arm
 
 ![Ghouls can wear apparel](Media/GhoulApparel.png)
 
+### Ghouls keep gene abilities
+
+*Anomaly and Biotech*
+
+Turning into a ghoul blocks every ability that is not a ghoul ability, while the metabolism cost of the genes behind them still applies. Ghouls now keep the abilities from their genes, such as fire spew, acid spray and animal warcall. Hemogen abilities stay blocked because ghouls have no hemogen.
+
 ### Former colonists and outsiders come back into play
 
 Vanilla only brings a faction's existing members back by fitting them into one of its usual pawn types, so former colonists are rarely seen again, and members of another race or xenotype than the faction normally has (a Miho with a human tribe, a sanguophage among pirates) or creepjoiners never come back at all. Now they come as they are, with their own gear, relationships and memories: 25% of visitor groups, trader caravans and travelers from a friendly or neutral faction bring one along, and 25% of raids bring one able to fight. When you enter one of the faction's settlements, each of them has a 25% chance to be there, even when downed, so you can rescue or capture them. Only members in good health travel or fight. Former colonists are picked more often the longer they lived in your colony, and the arrival letter names any who come along (entering a settlement brings a letter of its own).
