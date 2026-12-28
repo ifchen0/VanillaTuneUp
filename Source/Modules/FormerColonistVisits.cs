@@ -20,6 +20,7 @@ namespace VanillaTuneUp
     /// - raids: one healthy outsider able to fight, 25% per raid, joining the raid's lord;
     /// - a faction settlement map when it is generated: every outsider rolls 25%, downed ones included (they can be
     ///   rescued or captured), joining a defender's lord.
+    /// Their state catches up with the time away first (see <see cref="Refresh"/>), since the game stops it off the map.
     /// The pick is weighted: former colonists by days spent as a colonist (1 to 60), others 1.
     /// Other mods can call <see cref="TryPickFighter"/> to apply the raid rule to their own battles (Dynamic Diplomacy
     /// Fixes &amp; Tweaks does so for faction battles).
@@ -142,11 +143,154 @@ namespace VanillaTuneUp
         /// <summary>Takes the pawn out of the world pawns and spawns it near <paramref name="center"/>.</summary>
         public static void Spawn(Pawn p, IntVec3 center, Map map)
         {
+            Refresh(p, map);
             Find.WorldPawns.RemovePawn(p);
             IntVec3 cell = CellFinder.RandomClosewalkCellNear(center, map, 5);
             GenSpawn.Spawn(p, cell, map);
-            if (p.needs?.food != null)
-                p.needs.food.CurLevel = p.needs.food.MaxLevel;
+        }
+
+        // The longest vanilla memory lasts 180 days; nothing is left to age after that.
+        private const int MaxCatchUpTicks = 180 * GenDate.TicksPerDay;
+
+        private const int NeedIntervalTicks = 150;
+
+        /// <summary>
+        /// Off the map needs never change, and once a world pawn has healed it is mothballed and its memories stop ageing
+        /// too, so it would come back as tired, upset and badly equipped as it was last seen. Call while it is still a
+        /// world pawn: becameWorldPawnTickAbs is cleared on removal.
+        /// </summary>
+        public static void Refresh(Pawn p, Map map)
+        {
+            RefreshNeeds(p);
+            RefreshGear(p, map);
+            // Last: the mood depends on the other needs, the memories and the clothes.
+            AgeMemories(p);
+            if (p.needs?.mood != null)
+                p.needs.mood.CurLevel = p.needs.mood.CurInstantLevel;
+        }
+
+        private static void RefreshNeeds(Pawn p)
+        {
+            if (p.needs != null)
+            {
+                foreach (Need need in p.needs.AllNeeds)
+                    if (!(need is Need_Mood))
+                        need.SetInitialLevel();
+                if (p.needs.food != null)
+                    p.needs.food.CurLevel = p.needs.food.MaxLevel;
+                if (p.needs.rest != null)
+                    p.needs.rest.CurLevel = p.needs.rest.MaxLevel;
+            }
+            GeneUtility.SatisfyChemicalGenes(p);
+            Gene_Hemogen hemogen = p.genes?.GetFirstGeneOfType<Gene_Hemogen>();
+            if (hemogen != null)
+                hemogen.Value = hemogen.Max;
+        }
+
+        // Runs the vanilla memory interval for the whole time away, so stages, decaying opinions and follow-up thoughts
+        // behave as usual. The days before mothballing are counted twice; that is only the time it took to heal.
+        private static void AgeMemories(Pawn p)
+        {
+            MemoryThoughtHandler memories = p.needs?.mood?.thoughts?.memories;
+            if (memories == null || p.becameWorldPawnTickAbs == -1)
+                return;
+            int away = Mathf.Clamp(GenTicks.TicksAbs - p.becameWorldPawnTickAbs, 0, MaxCatchUpTicks);
+            for (int i = away / NeedIntervalTicks; i > 0 && memories.Memories.Count > 0; i--)
+                memories.MemoryThoughtInterval();
+        }
+
+        /// <summary>
+        /// Keeps the pawn's own gear and repairs it, then fills the gaps (clothes, armor, a weapon if it can fight) with
+        /// what one of the faction's fighters would carry.
+        /// </summary>
+        private static void RefreshGear(Pawn p, Map map)
+        {
+            if (p.apparel != null)
+                foreach (Apparel a in p.apparel.WornApparel)
+                    Repair(a);
+            if (p.equipment != null)
+                foreach (ThingWithComps e in p.equipment.AllEquipmentListForReading)
+                    Repair(e);
+            if (p.apparel != null && TryRandomFighterKind(p, out PawnKindDef kind))
+                FillApparel(p, kind, map);
+            if (p.equipment != null && p.equipment.Primary == null && CanFight(p))
+                GiveWeapon(p, map);
+        }
+
+        private static void Repair(Thing t)
+        {
+            if (t.def.useHitPoints)
+                t.HitPoints = t.MaxHitPoints;
+        }
+
+        private static bool TryRandomFighterKind(Pawn p, out PawnKindDef kind)
+        {
+            kind = null;
+            List<PawnGenOption> options = p.Faction?.def.pawnGroupMakers?
+                .Where(m => m.kindDef == PawnGroupKindDefOf.Combat && m.options != null)
+                .SelectMany(m => m.options)
+                .Where(o => o.kind != null && o.kind.RaceProps.Humanlike && !o.kind.weaponTags.NullOrEmpty())
+                .ToList();
+            if (options.NullOrEmpty() || !options.TryRandomElementByWeight(o => o.selectionWeight, out PawnGenOption pick))
+                return false;
+            kind = pick.kind;
+            return true;
+        }
+
+        private static PawnGenerationRequest GearRequest(Pawn p, PawnKindDef kind, Map map)
+        {
+            // Only the fields the gear generators read; the tile sets the warmth needed.
+            var request = default(PawnGenerationRequest);
+            request.KindDef = kind;
+            request.Faction = p.Faction;
+            request.Tile = map.Tile;
+            return request;
+        }
+
+        // The vanilla generator replaces everything worn, so the pawn's own pieces are set aside and put back on top.
+        private static void FillApparel(Pawn p, PawnKindDef kind, Map map)
+        {
+            List<Apparel> own = p.apparel.WornApparel.ToList();
+            List<Apparel> locked = own.Where(p.apparel.IsLocked).ToList();
+            foreach (Apparel a in own)
+                p.apparel.Remove(a);
+            PawnKindDef ownKind = p.kindDef;
+            try
+            {
+                p.kindDef = kind;
+                PawnApparelGenerator.GenerateStartingApparelFor(p, GearRequest(p, kind, map));
+            }
+            finally
+            {
+                p.kindDef = ownKind;
+                List<Apparel> generated = p.apparel.WornApparel.ToList();
+                foreach (Apparel a in own)
+                    p.apparel.Wear(a, dropReplacedApparel: false, locked: locked.Contains(a));
+                foreach (Apparel a in generated)
+                    if (!p.apparel.Contains(a) && !a.Destroyed)
+                        a.Destroy();
+            }
+        }
+
+        private static void GiveWeapon(Pawn p, Map map)
+        {
+            bool brawler = p.story?.traits?.HasTrait(TraitDefOf.Brawler) ?? false;
+            PawnKindDef ownKind = p.kindDef;
+            try
+            {
+                // Kinds may yield nothing usable (or a gun for a brawler): try a few.
+                for (int i = 0; i < 10 && p.equipment.Primary == null && TryRandomFighterKind(p, out PawnKindDef kind); i++)
+                {
+                    p.kindDef = kind;
+                    PawnWeaponGenerator.TryGenerateWeaponFor(p, GearRequest(p, kind, map));
+                    if (brawler && p.equipment.Primary != null && p.equipment.Primary.def.IsRangedWeapon)
+                        p.equipment.DestroyAllEquipment();
+                }
+            }
+            finally
+            {
+                p.kindDef = ownKind;
+            }
         }
 
         // Former colonists waiting to be named in the arrival letter, with their faction and the fallback message type.
@@ -255,6 +399,7 @@ namespace VanillaTuneUp
             else if (parms.spawnCenter.IsValid && parms.spawnCenter.InBounds(map))
             {
                 // Drop-pod raids: the raiders are still in their pods; come down beside them.
+                FormerColonistVisits.Refresh(raider, map);
                 Find.WorldPawns.RemovePawn(raider);
                 DropPodUtility.DropThingsNear(parms.spawnCenter, map, new Thing[] { raider }, canRoofPunch: false, forbid: false, faction: parms.faction);
                 anchor = pawns[0];
