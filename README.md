@@ -347,6 +347,12 @@ The colonist list a biosculpter pod cycle button opens leaves out colonists the 
 
 The bottom bar button whose tab is open (work, schedule, research and so on) gets a colored strip along its bottom edge, so you can tell which button the open window belongs to. The world button gets it while the world view is shown. Only the look changes.
 
+### Boomalopes and boomrats glow in the dark
+
+The fuel sacs on boomalopes and boomrats glow amber at night and in dark rooms, and fade out in daylight or bright light. Only the look changes: the animals do not light up the ground around them, so there is no lighting to recalculate as they walk. Dead animals do not glow. An animal retextured by another mod is left as it is.
+
+![Boomalopes and boomrats glow in the dark](Media/BoomGlow.png)
+
 ### Camera jumps avoid the open inspect tab
 
 *on by default*
