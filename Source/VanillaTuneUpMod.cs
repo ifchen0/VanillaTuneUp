@@ -202,6 +202,7 @@ namespace VanillaTuneUp
             },
             new TuneUpModule("OpenTabMarker", true, null) { OnByDefault = true },
             new TuneUpModule("BoomGlow", true, null),
+            new TuneUpModule("HorseMarks", true, null),
             // Modules with extra settings go last, the longest at the end, so plain toggles stay near the top.
             new TuneUpModule("InspectTabCamera", true, null)
             {

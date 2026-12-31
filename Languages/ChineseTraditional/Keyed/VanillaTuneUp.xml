@@ -119,6 +119,8 @@
   <VTU_OpenTabMarker_Desc>主工作列上目前開啟分頁（工作、排程、研究等）的按鈕，底部會出現一條色條，一眼看出開著的視窗是哪個按鈕。切到世界視角時，「世界」按鈕也會有色條。只改外觀。</VTU_OpenTabMarker_Desc>
   <VTU_BoomGlow>爆炸艾洛普和爆炸鼠在黑暗中發光</VTU_BoomGlow>
   <VTU_BoomGlow_Desc>爆炸艾洛普和爆炸鼠身上的燃料腫塊在夜晚和陰暗的房間裡會發出琥珀色的光，在日光或明亮的燈光下淡出。只改外觀：不會照亮周圍的地面，所以牠們走動時不需要重算光照。死亡的動物不會發光。外觀被其他mod換過的動物維持原樣。</VTU_BoomGlow_Desc>
+  <VTU_HorseMarks>馬的臀部有修剪出的花紋</VTU_HorseMarks>
+  <VTU_HorseMarks_Desc>有名字的馬，臀部的毛會修剪出花紋：名字結尾有數字就是那個數字（最多三位數），沒有數字則是16種圖案之一，同一個名字永遠是同一個圖案。只有側面看得到。只改外觀。外觀被其他mod換過的馬維持原樣。</VTU_HorseMarks_Desc>
   <VTU_RefugeeApparel>難民會自己換衣服</VTU_RefugeeApparel>
   <VTU_RefugeeApparel_Desc>收容難民任務的難民可以在指派分頁設定穿著計畫，並像殖民者一樣自己換掉破舊的衣服；也可以指定新到難民套用的穿著計畫。他們來時穿的衣服要等破損後才會換下，任務結束時身上穿的衣服會跟著離開。衛兵、皇室客人等其他任務寄宿者仍維持原本的穿著。</VTU_RefugeeApparel_Desc>
   <VTU_RefugeeApparelLabel>新到難民套用的穿著計畫</VTU_RefugeeApparelLabel>

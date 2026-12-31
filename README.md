@@ -353,6 +353,12 @@ The fuel sacs on boomalopes and boomrats glow amber at night and in dark rooms, 
 
 ![Boomalopes and boomrats glow in the dark](Media/BoomGlow.png)
 
+### Horses have a mark clipped into their coat
+
+A horse with a name gets a mark on its hindquarters, like a pattern clipped into the hair: the number at the end of the name (up to the last three digits), or one of 16 shapes when the name has no number. The shape comes from the name, so the same name always gives the same shape, and renaming the horse changes the mark right away. The mark shows from the side only. Horses without a name stay plain, and so do coats retextured by another mod. Only the look changes.
+
+![Horses have a mark clipped into their coat](Media/HorseMarks.png)
+
 ### Camera jumps avoid the open inspect tab
 
 *on by default*
