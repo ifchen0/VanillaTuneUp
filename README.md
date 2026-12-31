@@ -203,6 +203,8 @@ Vanilla only brings a faction's existing members back by fitting them into one o
 
 ![Former colonists and outsiders come back into play](Media/FormerColonistVisits.png)
 
+![Injured members get treated while away](Media/FormerColonistTreatment.png)
+
 ### Clean up short-stay former colonists and former leaders
 
 The game keeps two kinds of world pawns in the save for good although nothing needs them, so they only pile up and make saves bigger and slower. One is everyone who was ever a colonist, even refugees who stayed a few days and creepjoiners who left: former colonists who spent under 30 days in your colony and no longer belong to your faction, and creepjoiners who left however long they stayed, are now cleaned up like any other world pawn. The other is every faction leader ever generated, kept even after a new leader takes over or their faction is gone: former leaders who lead no faction now and were never your colonists are now cleaned up too. Current faction leaders, anyone else who stayed 30 days or longer, pawns tied to a quest, a log entry or a tale, and those with family in your colony are still kept.
