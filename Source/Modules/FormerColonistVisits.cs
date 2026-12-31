@@ -20,7 +20,9 @@ namespace VanillaTuneUp
     /// - raids: one healthy outsider able to fight, 25% per raid, joining the raid's lord;
     /// - a faction settlement map when it is generated: every outsider rolls 25%, downed ones included (they can be
     ///   rescued or captured), joining a defender's lord.
-    /// Their state catches up with the time away first (see <see cref="Refresh"/>), since the game stops it off the map.
+    /// Their state catches up with the time away first (see <see cref="Refresh"/>), since the game stops it off the map;
+    /// body parts lost over 15 days ago are replaced with what the faction can make, for every member of the faction and
+    /// not only outsiders (see <see cref="FitProsthetics"/>).
     /// The pick is weighted: former colonists by days spent as a colonist (1 to 60), others 1.
     /// Other mods can call <see cref="TryPickFighter"/> to apply the raid rule to their own battles (Dynamic Diplomacy
     /// Fixes &amp; Tweaks does so for faction battles).
@@ -82,8 +84,42 @@ namespace VanillaTuneUp
             }
         }
 
-        // In good shape for travelling or fighting: walking, seeing to things, wounds healed (scars and lost parts are fine).
+        /// <summary>
+        /// In good shape for travelling or fighting: walking, seeing to things, wounds healed (scars and lost parts are
+        /// fine). Hemogen craving is ignored: nobody feeds off the map, so it only climbs there and caps consciousness at
+        /// 50% for good, and <see cref="Refresh"/> cures it on arrival.
+        /// </summary>
         public static bool Healthy(Pawn p)
+        {
+            Hediff craving = HemogenCraving(p);
+            if (craving == null)
+                return HealthyNow(p);
+            // Taken out of the list only for the check; just the pain and capacity caches depend on it here.
+            List<Hediff> hediffs = p.health.hediffSet.hediffs;
+            int index = hediffs.IndexOf(craving);
+            hediffs.RemoveAt(index);
+            ClearCapacityCaches(p);
+            try
+            {
+                return HealthyNow(p);
+            }
+            finally
+            {
+                hediffs.Insert(index, craving);
+                ClearCapacityCaches(p);
+            }
+        }
+
+        private static Hediff HemogenCraving(Pawn p) =>
+            ModsConfig.BiotechActive ? p.health.hediffSet.GetFirstHediffOfDef(HediffDefOf.HemogenCraving) : null;
+
+        private static void ClearCapacityCaches(Pawn p)
+        {
+            p.health.hediffSet.DirtyPainCache();
+            p.health.capacities.Notify_CapacityLevelsDirty();
+        }
+
+        private static bool HealthyNow(Pawn p)
         {
             if (p.Downed)
                 return false;
@@ -103,14 +139,18 @@ namespace VanillaTuneUp
             && (!ModsConfig.BiotechActive || p.genes?.Xenotype == null || p.genes.Xenotype.canGenerateAsCombatant)
             && (!ModsConfig.BiotechActive || !p.health.hediffSet.HasHediff(HediffDefOf.PregnantHuman));
 
+        // A living member of the faction, free in the world and not bleeding.
+        private static bool Available(Pawn p, Faction faction) =>
+            p.Faction == faction && p.RaceProps.Humanlike
+            && !p.Dead && !p.Destroyed && !p.Spawned
+            && !p.IsMutant && !p.IsPrisoner && !p.IsSlave
+            && p.health.hediffSet.GetBrain() != null
+            && p.health.hediffSet.BleedRateTotal <= 0.001f
+            && Find.WorldPawns.GetSituation(p) == WorldPawnSituation.Free;
+
         public static bool Eligible(Pawn p, Faction faction, Use use)
         {
-            if (p.Faction != faction || !p.RaceProps.Humanlike
-                || p.Dead || p.Destroyed || p.Spawned
-                || p.IsMutant || p.IsPrisoner || p.IsSlave
-                || p.health.hediffSet.GetBrain() == null
-                || p.health.hediffSet.BleedRateTotal > 0.001f
-                || Find.WorldPawns.GetSituation(p) != WorldPawnSituation.Free)
+            if (!Available(p, faction))
                 return false;
             if (use != Use.Home && !Healthy(p))
                 return false;
@@ -119,10 +159,150 @@ namespace VanillaTuneUp
             return IsOutsider(p, faction);
         }
 
-        public static List<Pawn> Candidates(Faction faction, Use use) =>
-            faction == null || faction.IsPlayer
-                ? new List<Pawn>()
-                : Find.WorldPawns.AllPawnsAlive.Where(p => Eligible(p, faction, use)).ToList();
+        public static List<Pawn> Candidates(Faction faction, Use use)
+        {
+            if (faction == null || faction.IsPlayer)
+                return new List<Pawn>();
+            List<Pawn> members = Find.WorldPawns.AllPawnsAlive.Where(p => p.Faction == faction).ToList();
+            // Before the health check: someone who lost a leg could never pass it. Ordinary members too, whom vanilla
+            // brings back by redressing them, so a high-tech faction's survivors return stronger.
+            foreach (Pawn p in members)
+                if (Available(p, faction))
+                    FitProsthetics(p);
+            return members.Where(p => Eligible(p, faction, use)).ToList();
+        }
+
+        public const int ProstheticDays = 15;
+
+        /// <summary>
+        /// Off the map nobody gets a prosthetic, so a lost part would stay lost for good. A member away for at least 15
+        /// days whose wounds have healed gets one of the kind their faction can make: wooden limbs up to medieval, simple
+        /// prosthetic limbs for industrial, bionics from spacer on (the tech level of the bionic items), which also cover
+        /// eyes, ears, jaw, spine and organs and are mostly better than the lost part. Body purists and believers of
+        /// an ideoligion against body modification refuse, and one that honours the blind leaves the eyes alone. A part
+        /// carrying another implant is left alone, since fitting a new one would remove it.
+        /// Factions with bionics also replace parts with a chronic disease (cataract, bad back...), and put members whose
+        /// disease has no replacement part (frail, dementia...) or who have a brain scar on luciferium. Members already on
+        /// luciferium keep their diseased parts, which it cures in time; lost parts are still replaced.
+        /// </summary>
+        public static void FitProsthetics(Pawn p)
+        {
+            HediffSet set = p.health.hediffSet;
+            if (p.Faction == null || p.becameWorldPawnTickAbs == -1
+                || GenTicks.TicksAbs - p.becameWorldPawnTickAbs < ProstheticDays * GenDate.TicksPerDay
+                || set.hediffs.Any(h => h is Hediff_Injury && !h.IsPermanent())
+                || (p.story?.traits?.HasTrait(TraitDefOf.BodyPurist) ?? false)
+                || Believes(p, "BodyMod_Abhorrent", "BodyMod_Disapproved"))
+                return;
+            TechLevel tech = p.Faction.def.techLevel;
+            foreach (BodyPartRecord missing in set.GetMissingPartsCommonAncestors().Select(h => h.Part).ToList())
+                Replace(p, missing, tech);
+            // Someone already on luciferium keeps the diseased parts: it cures them in time.
+            HediffDef high = LuciferiumHigh;
+            if (tech < TechLevel.Spacer || (high != null && set.HasHediff(high)))
+                return;
+            // Fitting a part removes everything on it, so a later disease of the list may be gone already.
+            foreach (Hediff disease in set.hediffs.Where(h => h.def.chronic && h.Part != null).ToList())
+                if (set.hediffs.Contains(disease))
+                    Replace(p, disease.Part, tech);
+            bool keepEyes = HonoursBlind(p);
+            if (set.hediffs.Any(h => (h.def.chronic && !(keepEyes && h.Part?.def.defName == "Eye")) || (h.IsPermanent() && h.Part != null && h.Part == set.GetBrain())))
+                GiveLuciferium(p);
+        }
+
+        private static void Replace(Pawn p, BodyPartRecord lost, TechLevel tech)
+        {
+            if (!TryFindProsthetic(lost, tech, out BodyPartRecord part, out HediffDef prosthetic)
+                || p.health.hediffSet.hediffs.Any(h => h is Hediff_Implant && h.Part != null && IsPartOf(h.Part, part))
+                || (part.def.defName == "Eye" && HonoursBlind(p)))
+                return;
+            // As the vanilla surgery does: a hediff cannot be added to a part that is still missing.
+            p.health.RestorePart(part, null, checkStateChange: false);
+            p.health.AddHediff(prosthetic, part);
+        }
+
+        private static bool HonoursBlind(Pawn p) => Believes(p, "Blindness_Respected", "Blindness_Elevated", "Blindness_Sublime");
+
+        private static bool Believes(Pawn p, params string[] precepts) =>
+            ModsConfig.IdeologyActive && p.Ideo != null && p.Ideo.PreceptsListForReading.Any(x => precepts.Contains(x.def.defName));
+
+        private static HediffDef LuciferiumHigh => DefDatabase<HediffDef>.GetNamedSilentFail("LuciferiumHigh");
+
+        private static HediffDef LuciferiumAddiction => DefDatabase<HediffDef>.GetNamedSilentFail("LuciferiumAddiction");
+
+        // A real first dose, need included: the vanilla effect then cures one disease or scar every 15 to 30 days, off the
+        // map too, where the need is frozen and never runs out. Teetotalers and believers of an ideoligion that bans drugs refuse.
+        private static void GiveLuciferium(Pawn p)
+        {
+            HediffDef high = LuciferiumHigh;
+            HediffDef addiction = LuciferiumAddiction;
+            if (high == null || addiction == null || !p.DevelopmentalStage.Adult()
+                || (p.story?.traits?.DegreeOfTrait(TraitDefOf.DrugDesire) ?? 0) < 0
+                || Believes(p, "DrugUse_Prohibited", "DrugUse_Abhorrent"))
+                return;
+            if (!p.health.hediffSet.HasHediff(addiction))
+                p.health.AddHediff(addiction);
+            if (!p.health.hediffSet.HasHediff(high))
+                p.health.AddHediff(high).Severity = 1f;
+        }
+
+        // Vanilla hands addicts 2 to 5 doses when it generates or redresses them, but only of drugs within the faction's
+        // tech level, which leaves out luciferium for a spacer faction.
+        public static void RefillLuciferium(Pawn p)
+        {
+            HediffDef addiction = LuciferiumAddiction;
+            if (addiction == null || p.inventory == null || !p.health.hediffSet.HasHediff(addiction)
+                || p.inventory.innerContainer.Contains(ThingDefOf.Luciferium))
+                return;
+            Thing pills = ThingMaker.MakeThing(ThingDefOf.Luciferium);
+            pills.stackCount = Rand.RangeInclusive(2, 5);
+            p.inventory.TryAddItemNotForSale(pills);
+        }
+
+        // The nearest part at or above the missing one that the faction has a replacement for; a lost finger or toe needs none.
+        private static bool TryFindProsthetic(BodyPartRecord missing, TechLevel tech, out BodyPartRecord part, out HediffDef prosthetic)
+        {
+            part = null;
+            prosthetic = null;
+            for (BodyPartRecord above = missing.parent; above != null; above = above.parent)
+                if (above.def.defName == "Hand" || above.def.defName == "Foot")
+                    return false;
+            for (part = missing; part != null; part = part.parent)
+            {
+                string name = ProstheticFor(part.def.defName, tech);
+                if (name == null)
+                    continue;
+                prosthetic = DefDatabase<HediffDef>.GetNamedSilentFail(name);
+                return prosthetic != null;
+            }
+            return false;
+        }
+
+        private static string ProstheticFor(string part, TechLevel tech)
+        {
+            if (tech <= TechLevel.Medieval)
+                return part == "Hand" ? "WoodenHand" : part == "Foot" ? "WoodenFoot" : part == "Leg" ? "PegLeg" : null;
+            if (tech < TechLevel.Spacer)
+                return part == "Shoulder" ? "SimpleProstheticArm" : part == "Leg" ? "SimpleProstheticLeg" : null;
+            return Bionics.TryGetValue(part);
+        }
+
+        // The heart is only for diseases, since losing it kills. The liver, pelvis and ribs have no replacement. Parts of a
+        // DLC that is off are skipped by the def lookup.
+        private static readonly Dictionary<string, string> Bionics = new Dictionary<string, string>
+        {
+            { "Shoulder", "BionicArm" }, { "Leg", "BionicLeg" }, { "Eye", "BionicEye" }, { "Ear", "BionicEar" },
+            { "Jaw", "BionicJaw" }, { "Tongue", "BionicTongue" }, { "Spine", "BionicSpine" }, { "Stomach", "BionicStomach" },
+            { "Lung", "DetoxifierLung" }, { "Kidney", "DetoxifierKidney" }, { "Heart", "BionicHeart" }
+        };
+
+        private static bool IsPartOf(BodyPartRecord part, BodyPartRecord whole)
+        {
+            for (; part != null; part = part.parent)
+                if (part == whole)
+                    return true;
+            return false;
+        }
 
         /// <summary>One outsider for a group (visit or fight), after the per-group chance; null when none.</summary>
         public static Pawn TryPickOne(Faction faction, Use use)
@@ -154,6 +334,9 @@ namespace VanillaTuneUp
 
         private const int NeedIntervalTicks = 150;
 
+        private static readonly AccessTools.FieldRef<WorldPawns, HashSet<Pawn>> Mothballed =
+            AccessTools.FieldRefAccess<WorldPawns, HashSet<Pawn>>("pawnsMothballed");
+
         /// <summary>
         /// Off the map needs never change, and once a world pawn has healed it is mothballed and its memories stop ageing
         /// too, so it would come back as tired, upset and badly equipped as it was last seen. Call while it is still a
@@ -163,6 +346,7 @@ namespace VanillaTuneUp
         {
             RefreshNeeds(p);
             RefreshGear(p, map);
+            RefillLuciferium(p);
             // Last: the mood depends on the other needs, the memories and the clothes.
             AgeMemories(p);
             if (p.needs?.mood != null)
@@ -184,15 +368,22 @@ namespace VanillaTuneUp
             GeneUtility.SatisfyChemicalGenes(p);
             Gene_Hemogen hemogen = p.genes?.GetFirstGeneOfType<Gene_Hemogen>();
             if (hemogen != null)
+            {
                 hemogen.Value = hemogen.Max;
+                // A full craving would otherwise take 10 hours to fade.
+                Hediff craving = HemogenCraving(p);
+                if (craving != null)
+                    p.health.RemoveHediff(craving);
+            }
         }
 
         // Runs the vanilla memory interval for the whole time away, so stages, decaying opinions and follow-up thoughts
-        // behave as usual. The days before mothballing are counted twice; that is only the time it took to heal.
+        // behave as usual. The days before mothballing are counted twice; that is only the time it took to heal. A pawn that
+        // never got mothballed (hemogen craving, luciferium) kept ageing them all along.
         private static void AgeMemories(Pawn p)
         {
             MemoryThoughtHandler memories = p.needs?.mood?.thoughts?.memories;
-            if (memories == null || p.becameWorldPawnTickAbs == -1)
+            if (memories == null || p.becameWorldPawnTickAbs == -1 || !Mothballed(Find.WorldPawns).Contains(p))
                 return;
             int away = Mathf.Clamp(GenTicks.TicksAbs - p.becameWorldPawnTickAbs, 0, MaxCatchUpTicks);
             for (int i = away / NeedIntervalTicks; i > 0 && memories.Memories.Count > 0; i--)
@@ -445,6 +636,18 @@ namespace VanillaTuneUp
                 anchor.GetLord()?.AddPawn(p);
             }
             FormerColonistVisits.AnnounceSettlement(picks, __instance);
+        }
+    }
+
+    /// <summary>Ordinary members put on luciferium come back through vanilla's redress: they bring their doses too.</summary>
+    [HarmonyPatchCategory("FormerColonistVisits")]
+    [HarmonyPatch(typeof(PawnGenerator), nameof(PawnGenerator.RedressPawn))]
+    public static class FormerColonistVisits_Redress
+    {
+        public static void Postfix(Pawn pawn)
+        {
+            if (pawn?.health != null && pawn.Faction != null && !pawn.Faction.IsPlayer)
+                FormerColonistVisits.RefillLuciferium(pawn);
         }
     }
 
